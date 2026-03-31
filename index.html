@@ -251,6 +251,39 @@
       background: rgba(248, 113, 113, 0.1);
     }
 
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+      padding: 0.25rem;
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-btn {
+      flex: 1;
+      padding: 0.5rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn:hover {
+      color: var(--text);
+    }
+
+    .filter-btn.active {
+      background: var(--orange);
+      color: #fff;
+    }
+
     /* Empty state */
     .empty {
       text-align: center;
@@ -304,6 +337,12 @@
       <span><strong id="pendingCount">0</strong> pending</span>
     </div>
 
+    <div class="filters" id="filters" style="display:none;">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="pending">Pending</button>
+      <button class="filter-btn" data-filter="done">Done</button>
+    </div>
+
     <ul class="task-list" id="taskList"></ul>
 
     <div class="empty" id="emptyState">
@@ -324,14 +363,22 @@
     const taskList = document.getElementById('taskList');
     const emptyState = document.getElementById('emptyState');
     const statsBar = document.getElementById('stats');
+    const filtersBar = document.getElementById('filters');
     const totalCount = document.getElementById('totalCount');
     const doneCount = document.getElementById('doneCount');
     const pendingCount = document.getElementById('pendingCount');
 
     let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentFilter = 'all';
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function getFilteredTasks() {
+      if (currentFilter === 'done') return tasks.filter(t => t.done);
+      if (currentFilter === 'pending') return tasks.filter(t => !t.done);
+      return tasks;
     }
 
     function render() {
@@ -340,13 +387,27 @@
       const hasTasks = tasks.length > 0;
       emptyState.style.display = hasTasks ? 'none' : 'block';
       statsBar.style.display = hasTasks ? 'flex' : 'none';
+      filtersBar.style.display = hasTasks ? 'flex' : 'none';
 
       const done = tasks.filter(t => t.done).length;
       totalCount.textContent = tasks.length;
       doneCount.textContent = done;
       pendingCount.textContent = tasks.length - done;
 
-      tasks.forEach((task, i) => {
+      const filtered = getFilteredTasks();
+
+      if (hasTasks && filtered.length === 0) {
+        const emptyFilter = document.createElement('li');
+        emptyFilter.className = 'task-item';
+        emptyFilter.style.justifyContent = 'center';
+        emptyFilter.style.color = 'var(--text-muted)';
+        emptyFilter.textContent = 'No ' + currentFilter + ' tasks';
+        taskList.appendChild(emptyFilter);
+        return;
+      }
+
+      filtered.forEach((task) => {
+        const i = tasks.indexOf(task);
         const li = document.createElement('li');
         li.className = 'task-item' + (task.done ? ' done' : '');
 
@@ -393,6 +454,15 @@
     addBtn.addEventListener('click', addTask);
     taskInput.addEventListener('keydown', e => {
       if (e.key === 'Enter') addTask();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
     });
 
     render();
