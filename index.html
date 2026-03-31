@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vibe Nuage - Task Tracker</title>
+  <style>
+    :root {
+      --orange: #ff6f20;
+      --orange-light: #ff8f50;
+      --orange-dark: #e55a00;
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface-hover: #242836;
+      --text: #e8e8ed;
+      --text-muted: #8b8fa3;
+      --border: #2a2e3d;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Animated gradient header */
+    .header {
+      width: 100%;
+      padding: 2.5rem 1rem 2rem;
+      text-align: center;
+      background: linear-gradient(135deg, var(--bg) 0%, #1a1025 50%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 50%, rgba(255, 111, 32, 0.08) 0%, transparent 50%),
+                  radial-gradient(circle at 70% 50%, rgba(255, 143, 80, 0.05) 0%, transparent 50%);
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-5%, 3%); }
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header h1 span {
+      background: linear-gradient(135deg, var(--orange), var(--orange-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      padding: 1.5rem 1rem;
+    }
+
+    /* Input area */
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-row input:focus {
+      border-color: var(--orange);
+    }
+
+    .input-row input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn {
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .stats strong {
+      color: var(--orange);
+    }
+
+    /* Task list */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: background 0.15s, border-color 0.15s;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .task-checkbox:hover {
+      border-color: var(--orange);
+    }
+
+    .task-item.done .task-checkbox {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .task-item.done .task-checkbox::after {
+      content: '';
+      width: 6px;
+      height: 10px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+
+    .task-delete {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0.25rem;
+      border-radius: 4px;
+      opacity: 0;
+      transition: all 0.15s;
+    }
+
+    .task-item:hover .task-delete {
+      opacity: 1;
+    }
+
+    .task-delete:hover {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty .cloud {
+      font-size: 3rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.4;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: auto;
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .footer a {
+      color: var(--orange);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1><span>Vibe Nuage</span> Task Tracker</h1>
+    <p>Built autonomously by Mistral's coding agent in Le Chat</p>
+  </div>
+
+  <div class="container">
+    <div class="input-row">
+      <input type="text" id="taskInput" placeholder="What needs to be done?" autofocus>
+      <button class="btn btn-primary" id="addBtn">Add</button>
+    </div>
+
+    <div class="stats" id="stats" style="display:none;">
+      <span><strong id="totalCount">0</strong> total</span>
+      <span><strong id="doneCount">0</strong> done</span>
+      <span><strong id="pendingCount">0</strong> pending</span>
+    </div>
+
+    <ul class="task-list" id="taskList"></ul>
+
+    <div class="empty" id="emptyState">
+      <div class="cloud">&#9729;</div>
+      <p>No tasks yet. Add one above to get started.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    Crafted by <a href="https://mistral.ai" target="_blank">Mistral Vibe Nuage</a> &mdash; an autonomous agent inside Le Chat
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'vibe-nuage-tasks';
+
+    const taskInput = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const taskList = document.getElementById('taskList');
+    const emptyState = document.getElementById('emptyState');
+    const statsBar = document.getElementById('stats');
+    const totalCount = document.getElementById('totalCount');
+    const doneCount = document.getElementById('doneCount');
+    const pendingCount = document.getElementById('pendingCount');
+
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function render() {
+      taskList.innerHTML = '';
+
+      const hasTasks = tasks.length > 0;
+      emptyState.style.display = hasTasks ? 'none' : 'block';
+      statsBar.style.display = hasTasks ? 'flex' : 'none';
+
+      const done = tasks.filter(t => t.done).length;
+      totalCount.textContent = tasks.length;
+      doneCount.textContent = done;
+      pendingCount.textContent = tasks.length - done;
+
+      tasks.forEach((task, i) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (task.done ? ' done' : '');
+
+        const checkbox = document.createElement('div');
+        checkbox.className = 'task-checkbox';
+        checkbox.addEventListener('click', () => toggle(i));
+
+        const text = document.createElement('span');
+        text.className = 'task-text';
+        text.textContent = task.text;
+
+        const del = document.createElement('button');
+        del.className = 'task-delete';
+        del.innerHTML = '&#10005;';
+        del.title = 'Delete task';
+        del.addEventListener('click', () => remove(i));
+
+        li.append(checkbox, text, del);
+        taskList.appendChild(li);
+      });
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.unshift({ text, done: false, id: Date.now() });
+      taskInput.value = '';
+      save();
+      render();
+    }
+
+    function toggle(index) {
+      tasks[index].done = !tasks[index].done;
+      save();
+      render();
+    }
+
+    function remove(index) {
+      tasks.splice(index, 1);
+      save();
+      render();
+    }
+
+    addBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
